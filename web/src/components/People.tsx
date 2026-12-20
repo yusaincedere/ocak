@@ -7,6 +7,7 @@ import { useT } from '../i18n';
 import { avatarOf, colorFor, nameStyleFrom, deviceOf, initials, isDeafened, personState, usesPushToTalk } from '../presence';
 import { useStore } from '../store';
 import { HeadphonesOff, MicOff, VolumeOff } from './Icons';
+import { ChessBadge } from './Chess';
 import { StyledName } from './StyledName';
 import { usePersonMenu } from './VolumeMenu';
 
@@ -77,6 +78,7 @@ function PersonName({ participant }: { participant: Participant }) {
         <StyledName name={name} style={style} />
       </span>
       {participant.isScreenShareEnabled && <span className="live-tag">{t('call.live')}</span>}
+      <ChessBadge identity={participant.identity} />
     </span>
   );
 }

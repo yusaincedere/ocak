@@ -216,3 +216,95 @@ export interface LolMatchSummary {
 
 /** Sent over the call's data channel on this topic: "a game with one of us just ended". */
 export const LOL_TOPIC = 'ocak-lol';
+
+// ---------- Chess ----------
+
+/** The server's chess messages into a call (sent by the server, never by a participant). */
+export const CHESS_TOPIC = 'ocak.chess';
+
+export type ChessColor = 'w' | 'b';
+/** null: untimed */
+export type ChessTime = { baseMs: number; incMs: number } | null;
+/** The time controls offered for timed games. */
+export const CHESS_TIMES: { baseMs: number; incMs: number }[] = [
+  { baseMs: 3 * 60_000, incMs: 2_000 },
+  { baseMs: 5 * 60_000, incMs: 0 },
+  { baseMs: 10 * 60_000, incMs: 0 },
+  { baseMs: 15 * 60_000, incMs: 10_000 },
+];
+/** "5+0", "3+2" */
+export const chessTimeLabel = (t: { baseMs: number; incMs: number }) => `${t.baseMs / 60_000}+${t.incMs / 1000}`;
+
+export interface ChessPlayer {
+  /** device id (the part of a call identity before ':'); a reconnect keeps playing the same side */
+  device: string;
+  name: string;
+}
+
+export type ChessResult = '1-0' | '0-1' | '1/2-1/2' | 'cancelled';
+export type ChessEndReason =
+  | 'checkmate'
+  | 'resign'
+  | 'timeout'
+  | 'agreed'
+  | 'stalemate'
+  | 'repetition'
+  | 'material'
+  | 'fifty'
+  | 'cancelled';
+
+export interface ChessGame {
+  id: string;
+  white: ChessPlayer;
+  black: ChessPlayer;
+  time: ChessTime;
+  /** moves so far, in SAN ("e4", "Nf3", "O-O") */
+  moves: string[];
+  /** the position now */
+  fen: string;
+  turn: ChessColor;
+  lastMove: { from: string; to: string } | null;
+  /** ms left on each clock at the moment the server sent this (timed games only) */
+  clocks: { w: number; b: number } | null;
+  /** whoever offered a draw that is still open */
+  drawOffer: ChessColor | null;
+  /** untimed games: whoever asked to cancel the game */
+  cancelOffer: ChessColor | null;
+  status: 'active' | 'ended';
+  result: ChessResult | null;
+  reason: ChessEndReason | null;
+  startedAt: number;
+  endedAt: number | null;
+}
+
+export interface ChessChallenge {
+  id: string;
+  from: ChessPlayer & { identity: string };
+  to: ChessPlayer & { identity: string };
+  time: ChessTime;
+  /** the challenger's color; 'random' is decided when it's accepted */
+  color: ChessColor | 'random';
+  /** ms since epoch */
+  expiresAt: number;
+}
+
+export interface ChessRecord {
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface ChessState {
+  /** the room's game in progress, or the one that ended last (for a few minutes) */
+  game: ChessGame | null;
+  /** your record (by device) */
+  record: ChessRecord;
+  /** challenges sent to you that are still open */
+  challenges: ChessChallenge[];
+}
+
+export type ChessMessage =
+  | { t: 'game'; game: ChessGame }
+  | { t: 'challenge'; challenge: ChessChallenge }
+  | { t: 'declined'; challengeId: string; by: string }
+  | { t: 'withdrawn'; challengeId: string };

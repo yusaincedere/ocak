@@ -38,6 +38,13 @@ export const sounds = {
   // A soft two-note "pop": noticeable without being annoying.
   message: () => tone([740, 1110], 0.07, 0.07, 'triangle'),
   privateMessage: () => tone([659, 880, 659], 0.085, 0.075, 'sine'),
+  // Chess (only the two players hear these): a soft wooden tap, a heavier one, a sharper one.
+  chessMove: () => tone([196], 0.05, 0.12, 'triangle'),
+  chessCapture: () => tone([147, 110], 0.045, 0.14, 'triangle'),
+  chessCheck: () => tone([392, 523], 0.06, 0.09, 'triangle'),
+  chessEnd: () => tone([523, 392, 523, 659], 0.1, 0.07, 'triangle'),
+  chessChallenge: () => tone([523, 659, 784], 0.08, 0.07, 'sine'),
+  chessLowTime: () => tone([880, 880], 0.08, 0.05, 'square'),
 };
 
 /** Volume of the door knock: a quarter of the recording's, so it's subtle (peaks ~-14 dB). */

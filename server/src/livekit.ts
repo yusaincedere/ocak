@@ -43,6 +43,8 @@ export interface CallControl {
   knock(roomId: string, identity: string): Promise<boolean>;
   /** Sets (or with '' clears) the voice-effect attribute on someone. False if they aren't in the call. */
   setVoice(roomId: string, identity: string, value: string): Promise<boolean>;
+  /** Sends a message from the server into the call (to everyone, or only to these identities). */
+  send(roomId: string, topic: string, data: Uint8Array, to?: string[]): Promise<void>;
 }
 
 /** Topic of the server's message that makes one person's app play a door knock (see web CallView). */
@@ -121,6 +123,14 @@ export function livekitControl(): CallControl {
       } catch (err) {
         if (isNotFound(err)) return false;
         throw err;
+      }
+    },
+
+    async send(roomId, topic, data, to) {
+      try {
+        await client.sendData(livekitRoom(roomId), data, DataPacket_Kind.RELIABLE, { topic, ...(to ? { destinationIdentities: to } : {}) });
+      } catch (err) {
+        if (!isNotFound(err)) throw err; // nobody in the call: nothing to tell
       }
     },
 

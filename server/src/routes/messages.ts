@@ -1,28 +1,8 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { TokenVerifier } from 'livekit-server-sdk';
+import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { config } from '../config.js';
+import { caller } from '../call-auth.js';
 import { CHAT_KEEP_DAYS, CHAT_KEEP_MESSAGES, db } from '../db.js';
-import { livekitRoom } from '../livekit.js';
 import type { SavedMessage } from '../protocol.js';
-
-const verifier = new TokenVerifier(config.livekit.apiKey, config.livekit.apiSecret);
-
-/**
- * Who is asking: someone with a call token for this room (the one they got when joining). That
- * token is signed by us, so it can't be made up, and it only works for its own room.
- */
-async function caller(req: FastifyRequest, roomId: string) {
-  const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
-  if (!token) return null;
-  try {
-    const claims = await verifier.verify(token);
-    if (!claims.sub || !claims.video?.roomJoin || claims.video.room !== livekitRoom(roomId)) return null;
-    return { identity: claims.sub, name: claims.name ?? claims.sub };
-  } catch {
-    return null; // expired, signed with another key, or not a token at all
-  }
-}
 
 const saveBody = z.object({
   id: z.string().min(1).max(64),

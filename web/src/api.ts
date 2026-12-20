@@ -1,5 +1,11 @@
 import type {
   AdminRooms,
+  ChessChallenge,
+  ChessColor,
+  ChessGame,
+  ChessRecord,
+  ChessState,
+  ChessTime,
   CreatedRoom,
   Gender,
   JoinResult,
@@ -31,6 +37,13 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   admin_key: 'admin.wrongKey',
   admin_off: 'admin.off',
   not_in_call: 'admin.notInCall',
+  chess_busy: 'chess.error.busy',
+  chess_gone: 'chess.error.gone',
+  chess_self: 'chess.error.self',
+  chess_illegal: 'chess.error.illegal',
+  chess_not_your_turn: 'chess.error.notYourTurn',
+  chess_game_over: 'chess.error.gameOver',
+  not_player: 'chess.error.notPlayer',
 };
 
 export class ApiError extends Error {
@@ -83,6 +96,27 @@ export const api = {
     save: (roomId: string, token: string, m: { id: string; body: string; name?: string }) =>
       request<{ ok: true }>('POST', `/api/rooms/${encodeURIComponent(roomId)}/messages`, m, undefined, { authorization: `Bearer ${token}` }),
   },
+  /** Chess with someone in the call; the call token says who we are. */
+  chess: (() => {
+    const call = <T,>(method: string, roomId: string, path: string, token: string, body?: unknown) =>
+      request<T>(method, `/api/rooms/${encodeURIComponent(roomId)}/chess${path}`, body, undefined, { authorization: `Bearer ${token}` });
+    type Game = { game: ChessGame };
+    return {
+      state: (roomId: string, token: string) => call<ChessState>('GET', roomId, '', token),
+      record: (roomId: string, token: string) => call<{ record: ChessRecord }>('GET', roomId, '/record', token),
+      challenge: (roomId: string, token: string, b: { to: { identity: string; name: string }; time: ChessTime; color: ChessColor | 'random'; name?: string }) =>
+        call<{ challenge: ChessChallenge }>('POST', roomId, '/challenges', token, b),
+      accept: (roomId: string, token: string, id: string) => call<Game>('POST', roomId, `/challenges/${encodeURIComponent(id)}/accept`, token, {}),
+      decline: (roomId: string, token: string, id: string) => call<{ ok: true }>('POST', roomId, `/challenges/${encodeURIComponent(id)}/decline`, token, {}),
+      move: (roomId: string, token: string, gameId: string, m: { from: string; to: string; promotion?: string }) =>
+        call<Game>('POST', roomId, `/games/${encodeURIComponent(gameId)}/move`, token, m),
+      resign: (roomId: string, token: string, gameId: string) => call<Game>('POST', roomId, `/games/${encodeURIComponent(gameId)}/resign`, token, {}),
+      draw: (roomId: string, token: string, gameId: string, action: 'offer' | 'accept' | 'decline') =>
+        call<Game>('POST', roomId, `/games/${encodeURIComponent(gameId)}/draw`, token, { action }),
+      cancel: (roomId: string, token: string, gameId: string, action: 'offer' | 'accept' | 'decline') =>
+        call<Game>('POST', roomId, `/games/${encodeURIComponent(gameId)}/cancel`, token, { action }),
+    };
+  })(),
   /** Who is in the calls of these rooms (only rooms whose password is right). */
   roomsPresence: (rooms: { id: string; password: string }[]) => request<RoomsPresence>('POST', '/api/rooms/presence', { rooms }),
   randomAvatar: (gender: Gender) => request<RandomAvatar>('POST', '/api/avatars/random', { gender }),

@@ -42,6 +42,7 @@ const control: CallControl = {
     log.push(`voice ${roomId} ${identity} ${value}`);
     return !!calls.get(roomId)?.some((p) => p.identity === identity);
   },
+  async send() {},
 };
 
 let app: FastifyInstance;

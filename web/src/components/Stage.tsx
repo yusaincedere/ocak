@@ -16,7 +16,9 @@ import {
 } from '@livekit/components-react';
 import { RoomEvent, Track } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
+import { useChess } from '../chess';
 import { useT } from '../i18n';
+import { ChessTile } from './Chess';
 import { VoiceRoom, VoiceStrip } from './People';
 import { usePersonMenu } from './VolumeMenu';
 
@@ -81,6 +83,29 @@ export function Stage() {
     // A pinned track that went away (camera off, someone left) shouldn't leave an empty stage.
     if (focusTrack && !videos.some((v) => sameTrack(v, focusTrack))) layout.pin.dispatch?.({ msg: 'clear_pin' });
   }, [screenShares.map((v) => v.publication.trackSid + v.publication.isSubscribed).join(), videos.map((v) => v.publication.trackSid).join(), focusTrack, layout]);
+
+  const chess = useChess();
+  if (chess?.open) {
+    // A chess game takes the big spot, like a screen share; cameras and shares wait beside it.
+    return (
+      <div ref={stageRef} className="stage" data-lk-theme="default">
+        <LayoutContextProvider value={layout}>
+          <div className={`stage-tiles chess-stage${videos.length ? ' with-videos' : ''}`}>
+            <ChessTile />
+            {videos.length > 0 && (
+              <div className="chess-videos">
+                <CarouselLayout tracks={videos} orientation="vertical">
+                  <PersonTile />
+                </CarouselLayout>
+              </div>
+            )}
+          </div>
+          <VoiceStrip participants={voiceOnly} />
+        </LayoutContextProvider>
+        <StartAudio label={t('call.enableAudio')} />
+      </div>
+    );
+  }
 
   return (
     <div ref={stageRef} className="stage" data-lk-theme="default">

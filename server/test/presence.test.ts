@@ -25,7 +25,7 @@ const fake = (down = false): CallControl => ({
   mute: async () => false,
   kick: async () => false,
   end: async () => {},
-  knock: async () => false, setVoice: async () => false,
+  knock: async () => false, setVoice: async () => false, send: async () => {},
 });
 
 let app: FastifyInstance;

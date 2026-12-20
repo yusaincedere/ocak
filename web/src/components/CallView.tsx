@@ -7,6 +7,8 @@ import {
 } from '@livekit/components-react';
 import type { LolRole } from '../../../server/src/protocol';
 import { ChampionRoulette } from './ChampionRoulette';
+import { ChessChallenges, ChessMenu, KnightIcon } from './Chess';
+import { ChessContext, useChessState } from '../chess';
 import { ConnectionState, DisconnectReason, RoomEvent } from 'livekit-client';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { mediaErrorKey } from '../media-errors';
@@ -119,6 +121,8 @@ function CallLayout({ call }: { call: Call }) {
   const lolMeta = useLolMeta();
   const postGame = usePostGame();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const chess = useChessState(call, connection);
+  const [chessMenu, setChessMenu] = useState(false);
   // Everyone gets their own color before anything below draws an avatar or a message.
   assignColors(participants.map((p) => p.identity));
   useEffect(() => resetColors, []);
@@ -135,6 +139,10 @@ function CallLayout({ call }: { call: Call }) {
   useEffect(() => {
     if (chatOpen) setSeen(liveChat.length);
   }, [liveChat, chatOpen]);
+  // On a phone the chat would cover the board: tuck it away when a game opens.
+  useEffect(() => {
+    if (chess.open && narrow) setChatCollapsed(true);
+  }, [chess.open, narrow]);
   const unread = chatOpen ? 0 : liveChat.filter((m, i) => i >= seen && !m.isLocal).length;
 
   const status =
@@ -143,6 +151,24 @@ function CallLayout({ call }: { call: Call }) {
       : connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting
         ? t('call.reconnecting')
         : null;
+
+  const chessControl = (
+    <div className="chess-anchor">
+      <IconButton
+        label={t('chess.title')}
+        active={chessMenu || chess.open}
+        onClick={() => {
+          // With a game on and the board hidden, the button brings the board back.
+          if (chess.game?.status === 'active' && !chess.open) chess.setOpen(true);
+          else setChessMenu((v) => !v);
+        }}
+        className="chess-btn"
+      >
+        <KnightIcon />
+      </IconButton>
+      {chessMenu && <ChessMenu onClose={() => setChessMenu(false)} />}
+    </div>
+  );
 
   const funControls = (
     <>
@@ -158,7 +184,7 @@ function CallLayout({ call }: { call: Call }) {
   );
 
   return (
-    <>
+    <ChessContext.Provider value={chess}>
       <header className="call-top">
         <div className="call-room">
           <Wolf size={22} className="call-mark" />
@@ -176,7 +202,7 @@ function CallLayout({ call }: { call: Call }) {
         </IconButton>
       </header>
 
-      <div className="call-body">
+      <div className={`call-body${chess.open ? ' chess-on' : ''}`}>
         <div className="stage-wrap">
           {connection === ConnectionState.Connected && participants.length === 1 && <AloneHint call={call} />}
           <Stage />
@@ -216,6 +242,7 @@ function CallLayout({ call }: { call: Call }) {
         <MicButton />
         <DeafenButton />
         {narrow ? <ScreenShareButton /> : <CameraButton />}
+        {chessControl}
         {narrow ? (
           <MoreControls active={panel === 'lol'}>
             <CameraButton />
@@ -237,7 +264,8 @@ function CallLayout({ call }: { call: Call }) {
       }} />}
       {settingsOpen && <DesktopSettings onClose={() => setSettingsOpen(false)} />}
       {postGame.shown && <PostGameCard match={postGame.shown} friends={postGame.friends} night={postGame.night} onClose={postGame.close} />}
-    </>
+      <ChessChallenges />
+    </ChessContext.Provider>
   );
 }
 

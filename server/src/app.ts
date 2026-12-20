@@ -6,6 +6,7 @@ import { config } from './config.js';
 import { livekitControl, type CallControl } from './livekit.js';
 import { adminRoutes } from './routes/admin.js';
 import { avatarRoutes } from './routes/avatars.js';
+import { chessRoutes } from './routes/chess.js';
 import { downloadRoutes } from './routes/downloads.js';
 import { lolRoutes } from './routes/lol.js';
 import type { RiotClient } from './lol/riot.js';
@@ -37,6 +38,7 @@ export async function buildApp({
   await app.register(downloadRoutes);
   await app.register(avatarRoutes);
   await app.register(lolRoutes(riot));
+  await app.register(chessRoutes(control));
 
   app.get('/api/health', async () => ({ ok: true }));
 
